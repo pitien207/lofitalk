@@ -1,36 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { MoreVerticalIcon, SendIcon, Trash2Icon } from "lucide-react";
 
 import useAuthUser from "../hooks/useAuthUser";
-import {
-  getChatThreadWithUser,
-  markChatThreadRead,
-  sendChatMessage,
-  getChatMessages,
-  clearChatThread,
-} from "../lib/api";
-import useChatSocket from "../hooks/useChatSocket";
+import useChatConversation from "../hooks/useChatConversation";
+import { clearChatThread } from "../lib/api";
 import ChatLoader from "../components/ChatLoader";
 import EmojiPickerButton from "../components/EmojiPickerButton";
 import { useTranslation } from "../languages/useTranslation";
 import { formatRelativeTimeFromNow } from "../utils/time";
 
-const PAGE_SIZE = 20;
-
 const ChatPage = () => {
   const { id: targetUserId } = useParams();
   const { authUser } = useAuthUser();
   const { t, language } = useTranslation();
-  const socket = useChatSocket(Boolean(authUser));
   const queryClient = useQueryClient();
 
-  const [messages, setMessages] = useState([]);
   const [messageText, setMessageText] = useState("");
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
 
@@ -39,26 +27,23 @@ const ChatPage = () => {
   const [visibleTimestamps, setVisibleTimestamps] = useState(() => new Set());
 
   const {
-    data: threadData,
+    threadData,
+    threadId,
+    partner,
+    messages,
+    setMessages,
+    hasMore,
+    setHasMore,
+    loadingMore,
+    fetchOlderMessages,
+    sendMessage,
+    lastOwnMessage,
+    lastOwnStatus,
     isLoading,
     isFetching,
     isError,
     error,
-  } = useQuery({
-    queryKey: ["chatThread", targetUserId],
-    queryFn: () => getChatThreadWithUser(targetUserId),
-    enabled: Boolean(authUser && targetUserId),
-  });
-
-  const threadId = threadData?.thread?.id;
-  const partner = threadData?.partner || threadData?.thread?.partner || null;
-
-  useEffect(() => {
-    if (threadData?.messages) {
-      setMessages(threadData.messages);
-      setHasMore((threadData.messages || []).length >= PAGE_SIZE);
-    }
-  }, [threadData]);
+  } = useChatConversation(targetUserId, { listRef: messageListRef });
 
   const scrollToBottom = useCallback(() => {
     if (messageListRef.current) {
@@ -69,102 +54,6 @@ const ChatPage = () => {
   useEffect(() => {
     scrollToBottom();
   }, [messages, scrollToBottom]);
-
-  useEffect(() => {
-    if (!threadId) return undefined;
-    if (!socket) {
-      markChatThreadRead(threadId).catch(() => undefined);
-      return undefined;
-    }
-
-    const joinThread = () => {
-      socket.emit("chat:join", { threadId });
-      socket.emit("chat:mark-read", { threadId });
-    };
-
-    joinThread();
-    // Rooms are per connection: join again after every reconnect (idle resume, network drop).
-    socket.on("connect", joinThread);
-    return () => {
-      socket.off("connect", joinThread);
-    };
-  }, [socket, threadId]);
-
-  const upsertMessage = useCallback((incoming) => {
-    if (!incoming?.id && !incoming?.tempId) return;
-    setMessages((prev) => {
-      const next = [...prev];
-
-      const findIndexById = (list, id) =>
-        list.findIndex(
-          (entry) => entry.id === id || (id && entry.tempId === id)
-        );
-
-      const existingIndex = findIndexById(next, incoming.id);
-      const tempIndex =
-        existingIndex === -1 && incoming.tempId
-          ? findIndexById(next, incoming.tempId)
-          : -1;
-
-      const indexToUpdate =
-        existingIndex !== -1 ? existingIndex : tempIndex !== -1 ? tempIndex : -1;
-
-      if (indexToUpdate !== -1) {
-        next[indexToUpdate] = { ...next[indexToUpdate], ...incoming };
-      } else {
-        next.push(incoming);
-      }
-
-      return next.sort(
-        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-      );
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!socket || !threadId) return undefined;
-
-    const handleNewMessage = (payload = {}) => {
-      const incomingThreadId =
-        payload.thread?.id ||
-        payload.message?.conversationId ||
-        payload.threadId;
-
-      if (incomingThreadId && incomingThreadId !== threadId) return;
-      if (!payload.message) return;
-
-      upsertMessage({ ...payload.message, tempId: payload.tempId || null });
-      socket.emit("chat:mark-read", { threadId });
-    };
-
-    // The partner opened the thread: every message I sent is now read by them.
-    const handleRead = ({ threadId: readThreadId, userId } = {}) => {
-      if (readThreadId !== threadId || !userId || userId === authUser?._id) return;
-      setMessages((prev) =>
-        prev.map((msg) =>
-          msg.senderId === authUser?._id && !(msg.readBy || []).includes(userId)
-            ? { ...msg, readBy: [...(msg.readBy || []), userId] }
-            : msg
-        )
-      );
-    };
-
-    const handleThreadUpdate = (thread) => {
-      if (thread?.id === threadId) {
-        queryClient.invalidateQueries({ queryKey: ["chatThreads"] });
-      }
-    };
-
-    socket.on("chat:message:new", handleNewMessage);
-    socket.on("chat:thread:update", handleThreadUpdate);
-    socket.on("chat:read", handleRead);
-
-    return () => {
-      socket.off("chat:message:new", handleNewMessage);
-      socket.off("chat:thread:update", handleThreadUpdate);
-      socket.off("chat:read", handleRead);
-    };
-  }, [socket, threadId, upsertMessage, queryClient, authUser?._id]);
 
   useEffect(() => {
     if (!isMenuOpen) return undefined;
@@ -195,8 +84,6 @@ const ChatPage = () => {
 
   useEffect(() => {
     setVisibleTimestamps(new Set());
-    setHasMore(true);
-    setLoadingMore(false);
     setIsMenuOpen(false);
     setIsClearing(false);
   }, [threadId]);
@@ -244,106 +131,11 @@ const ChatPage = () => {
 
   const handleSendMessage = async (event) => {
     event.preventDefault();
-    const text = messageText.trim();
-    if (!text) return;
-    if (!threadId && !targetUserId) {
-      toast.error("Missing chat destination");
-      return;
-    }
-
-    const tempId =
-      typeof crypto !== "undefined" && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `${Date.now()}`;
-
-    const optimisticMessage = {
-      id: tempId,
-      tempId,
-      senderId: authUser._id,
-      recipientId: targetUserId,
-      text,
-      createdAt: new Date().toISOString(),
-    };
-
-    upsertMessage(optimisticMessage);
+    if (!messageText.trim()) return;
+    const text = messageText;
     setMessageText("");
-
-    const sendPayload = { threadId, toUserId: targetUserId, text, tempId };
-
-    if (socket) {
-      socket.emit("chat:send-message", sendPayload, (response) => {
-        if (!response?.ok || response?.error) {
-          toast.error(response?.error || "Unable to send message");
-          return;
-        }
-        if (response.message) {
-          upsertMessage({ ...response.message, tempId });
-        }
-      });
-    } else {
-      try {
-        const response = await sendChatMessage(sendPayload);
-        if (response?.message) {
-          upsertMessage({ ...response.message, tempId });
-        }
-      } catch {
-        toast.error("Unable to send message");
-      }
-    }
+    await sendMessage(text);
   };
-
-  const fetchOlderMessages = useCallback(async () => {
-    if (loadingMore || !hasMore) return;
-    const oldest = messages[0];
-    if (!oldest || !threadId) return;
-
-    setLoadingMore(true);
-    const listEl = messageListRef.current;
-    const prevScrollHeight = listEl?.scrollHeight || 0;
-    const prevScrollTop = listEl?.scrollTop || 0;
-
-    try {
-      const response = await getChatMessages(threadId, {
-        before: oldest.createdAt,
-        limit: PAGE_SIZE,
-      });
-
-      const incoming = response?.messages || [];
-      if (!incoming.length) {
-        setHasMore(false);
-        return;
-      }
-
-      setHasMore(incoming.length >= PAGE_SIZE);
-
-      setMessages((prev) => {
-        const existingIds = new Set(
-          prev.map((msg) => msg.id || msg.tempId || msg._id)
-        );
-        const deduped = incoming.filter(
-          (msg) =>
-            !existingIds.has(msg.id || msg.tempId || msg._id)
-        );
-        const merged = [...deduped, ...prev];
-        return merged.sort(
-          (a, b) =>
-            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-        );
-      });
-
-      // Preserve scroll position so content doesn't jump when prepending
-      requestAnimationFrame(() => {
-        if (!listEl) return;
-        const newScrollHeight = listEl.scrollHeight || prevScrollHeight;
-        const delta = newScrollHeight - prevScrollHeight;
-        listEl.scrollTop = prevScrollTop + delta;
-      });
-    } catch {
-      // swallow; optional toast could be added
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [loadingMore, hasMore, messages, threadId]);
 
   const handleScroll = useCallback(() => {
     const el = messageListRef.current;
@@ -364,22 +156,6 @@ const ChatPage = () => {
     }
     return t("common.presence.offlineUnknown");
   }, [partner, language, t]);
-
-  // Delivery status shown under my most recent message only.
-  const lastOwnMessage = useMemo(() => {
-    for (let i = messages.length - 1; i >= 0; i -= 1) {
-      if (messages[i].senderId === authUser?._id) return messages[i];
-    }
-    return null;
-  }, [messages, authUser?._id]);
-  const lastOwnStatus = (() => {
-    if (!lastOwnMessage) return null;
-    if (lastOwnMessage.tempId && lastOwnMessage.id === lastOwnMessage.tempId) {
-      return "sending";
-    }
-    const seen = (lastOwnMessage.readBy || []).some((id) => id !== authUser?._id);
-    return seen ? "seen" : "sent";
-  })();
 
   const isLoadingThread = (isLoading || isFetching) && !threadData;
 

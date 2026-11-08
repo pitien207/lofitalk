@@ -86,3 +86,26 @@ describe("account suspension", () => {
     );
   });
 });
+
+describe("fortune cookie reset (admin testing aid)", () => {
+  test("an admin can reopen today's cookie; other users cannot", async () => {
+    const opened = await call("POST", "/api/users/fortune-cookie", {
+      cookie: adminCookie,
+      body: { message: "Hello", messageIndex: 1 },
+    });
+    assert.equal(opened.status, 200);
+    assert.equal(opened.body.canOpen, false);
+
+    const reset = await call("DELETE", "/api/users/fortune-cookie", { cookie: adminCookie });
+    assert.equal(reset.status, 200);
+    assert.equal(reset.body.canOpen, true);
+    assert.equal((await call("GET", "/api/users/fortune-cookie", { cookie: adminCookie })).body.canOpen, true);
+
+    const regular = await createUser({ email: uniqueEmail("cookie") });
+    const regularCookie = await login(call, regular.email);
+    assert.equal(
+      (await call("DELETE", "/api/users/fortune-cookie", { cookie: regularCookie })).status,
+      403
+    );
+  });
+});

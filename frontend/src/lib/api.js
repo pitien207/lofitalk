@@ -153,6 +153,12 @@ export async function openFortuneCookie(payload) {
   return response.data;
 }
 
+// Admins only (testing): makes today's cookie openable again.
+export async function resetFortuneCookie() {
+  const response = await axiosInstance.delete("/users/fortune-cookie");
+  return response.data;
+}
+
 export async function acceptFriendRequest(requestId) {
   const response = await axiosInstance.put(
     `/users/friend-request/${requestId}/accept`

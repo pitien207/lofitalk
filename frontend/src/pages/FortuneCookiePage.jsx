@@ -1,70 +1,43 @@
+import { HandIcon, HeartIcon, SparklesIcon } from "lucide-react";
 import FortuneCookie from "../components/FortuneCookie";
 import { useTranslation } from "../languages/useTranslation";
+
+const STEP_ICONS = [SparklesIcon, HandIcon, HeartIcon];
 
 const FortuneCookiePage = () => {
   const { t } = useTranslation();
   const stepsRaw = t("sidebar.fortune.ritualSteps");
   const steps = Array.isArray(stepsRaw) ? stepsRaw : [];
 
-  // if (!isAdmin) {
-  //   return (
-  //     <div className="w-full">
-  //       <div className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
-  //         <section className="rounded-3xl border border-base-300 bg-base-100/80 p-8 shadow-xl text-center space-y-3">
-  //           <p className="text-sm font-semibold uppercase tracking-[0.3em] text-primary">
-  //             Fortune Cookie
-  //           </p>
-  //           <h1 className="text-4xl font-bold text-base-content">
-  //             Coming soon
-  //           </h1>
-  //           <p className="text-base text-base-content/70">
-  //             This feature unlocks soon.
-  //           </p>
-  //         </section>
-  //       </div>
-  //     </div>
-  //   );
-  // }
-
   return (
-    <div className="w-full">
-      <div className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-10">
-        <section className="rounded-3xl border border-base-300 bg-base-100/80 p-8 shadow-xl">
-          <div className="space-y-3 text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-primary">
-              Lofi fortune ritual
-            </p>
-            <h1 className="text-4xl font-bold text-base-content">
-              {t("sidebar.fortune.title")}
-            </h1>
-            <p className="text-base text-base-content/80">
-              {t("sidebar.fortune.pageDescription")}
-            </p>
-          </div>
-        </section>
-
+    <div className="px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-4xl flex-col gap-6">
         <FortuneCookie />
 
         {steps.length > 0 && (
-          <section className="grid gap-4 rounded-3xl border border-base-300 bg-base-100/90 p-6 shadow">
-            <h2 className="text-xl font-semibold text-base-content">
-              {t("sidebar.fortune.linkLabel")}
-            </h2>
-            <div className="grid gap-4 md:grid-cols-3">
-              {steps.map((step, index) => (
-                <div
-                  key={index}
-                  className="rounded-2xl border border-base-200 bg-base-100/80 p-4 shadow-inner"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                      {String(index + 1).padStart(2, "0")}
+          <section className="rounded-[1.75rem] border border-base-300 bg-base-200 p-5 sm:p-8">
+            <h2 className="mb-4 text-lg font-semibold">{t("sidebar.fortune.stepsTitle")}</h2>
+            <ol className="grid gap-3 md:grid-cols-3">
+              {steps.map((step, index) => {
+                const Icon = STEP_ICONS[index % STEP_ICONS.length];
+                return (
+                  <li
+                    key={index}
+                    className="flex items-start gap-3 rounded-2xl border border-base-300 bg-base-100 p-4"
+                  >
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                      <Icon className="size-5" aria-hidden="true" />
                     </span>
-                    <p className="text-sm text-base-content/80">{step}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+                    <div>
+                      <p className="text-xs font-semibold text-base-content/60">
+                        {String(index + 1).padStart(2, "0")}
+                      </p>
+                      <p className="text-sm text-base-content/80">{step}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           </section>
         )}
       </div>

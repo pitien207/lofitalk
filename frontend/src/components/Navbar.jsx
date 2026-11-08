@@ -7,6 +7,7 @@ import {
   InfoIcon,
   LanguagesIcon,
   MenuIcon,
+  MessageCircleIcon,
   MessageSquareIcon,
   PaletteIcon,
   Settings2Icon,
@@ -19,7 +20,8 @@ import usePendingNotifications from "../hooks/usePendingNotifications";
 import useUnreadChats from "../hooks/useUnreadChats";
 import { useGameInvitesStore } from "../store/useGameInvitesStore";
 import { useSidebarStore } from "../store/useSidebarStore";
-import logo from "../pictures/others/LofiTalk_logo.png";
+import { useChatHeadsStore } from "../store/useChatHeadsStore";
+import BrandLogo from "./BrandLogo";
 
 // 40px touch targets on phones (fits a 360px screen), 48px from `sm`.
 const ICON_BTN = "btn btn-ghost btn-circle h-10 min-h-10 w-10 sm:h-12 sm:min-h-12 sm:w-12";
@@ -44,7 +46,9 @@ const Navbar = ({ showSidebarToggle = false }) => {
   const { logoutMutation } = useLogout();
   const mobileSidebarOpen = useSidebarStore((state) => state.mobileOpen);
   const openMobileSidebar = useSidebarStore((state) => state.openMobile);
-  const isChatRoute = currentPath === "/chats" || currentPath.startsWith("/chat/");
+  const chatBubblesEnabled = useChatHeadsStore((state) => state.enabled);
+  const setChatBubblesEnabled = useChatHeadsStore((state) => state.setEnabled);
+  const isChatRoute =currentPath === "/chats" || currentPath.startsWith("/chat/");
 
   const closeSettings = () => {
     setSettingsOpen(false);
@@ -106,11 +110,7 @@ const Navbar = ({ showSidebarToggle = false }) => {
             )}
 
             <Link to="/" className={`${brandVisibility} items-center gap-2 min-w-0`}>
-              <img
-                src={logo}
-                alt=""
-                className="size-8 shrink-0 rounded-full object-cover"
-              />
+              <BrandLogo accountType={authUser?.accountType} alt="" small />
               <span className="hidden min-[360px]:inline text-xl font-bold font-mono bg-clip-text text-transparent bg-gradient-to-r from-[#FF5E5E] to-[#FF9A9A] tracking-wider">
                 LofiTalk
               </span>
@@ -204,6 +204,25 @@ const Navbar = ({ showSidebarToggle = false }) => {
                       </div>
                     )}
                   </div>
+                  <label
+                    htmlFor="setting-chat-bubbles"
+                    className="flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-base-content/5"
+                  >
+                    <MessageCircleIcon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold">{t("chatHeads.settingTitle")}</span>
+                      <span className="mt-0.5 block text-xs leading-snug text-base-content/65">
+                        {t("chatHeads.settingDescription")}
+                      </span>
+                    </span>
+                    <input
+                      id="setting-chat-bubbles"
+                      type="checkbox"
+                      className="toggle toggle-primary toggle-sm mt-0.5 shrink-0"
+                      checked={chatBubblesEnabled}
+                      onChange={(event) => setChatBubblesEnabled(event.target.checked)}
+                    />
+                  </label>
                   <div>
                     <button
                       type="button"

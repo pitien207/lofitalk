@@ -343,10 +343,34 @@ const vietnamese = {
 
       newFortune: "Đặt lại bánh",
 
+      resetHint: "Chỉ admin: mở lại bánh hôm nay",
+
+      resetFailed: "Không đặt lại được bánh.",
+
       fallback: "Hít sâu, mỉm cười và tin vào nhịp sống của riêng bạn.",
 
       shareHint:
         "Thích lời nhắn này? Hãy chia sẻ với một người bạn cũng cần nguồn năng lượng này.",
+
+      eyebrow: "Nghi thức nhỏ mỗi ngày",
+
+      tapMore: "Chạm thêm {count} lần nữa",
+
+      tapLast: "Một lần nữa thôi!",
+
+      todayLabel: "Lời nhắn hôm nay",
+
+      lucky: "Con số may mắn",
+
+      copy: "Sao chép",
+
+      copied: "Đã sao chép lời nhắn",
+
+      share: "Chia sẻ",
+
+      nextIn: "Bánh mới sau {time}",
+
+      stepsTitle: "Cách thưởng thức",
 
       ritualSteps: [
         "Nhẹ nhàng đặt ra một ý định hoặc câu hỏi trong đầu.",
@@ -1196,6 +1220,52 @@ const vietnamese = {
   },
 
   tarot: {
+    ui: {
+      situationLabel: "Hoàn cảnh hiện tại",
+
+      situationPlaceholder: "Mô tả cảm xúc, vấn đề hoặc bối cảnh bạn đang trải qua...",
+
+      energy: "Năng lượng",
+
+      pickTitle: "Chọn ba lá bài",
+
+      pickCard: "Rút một lá từ bộ bài",
+
+      lockedHint: "Hãy điền hoàn cảnh và đủ 3 câu hỏi để mở bộ bài.",
+
+      drawHint: "Chọn ba lá bất kỳ trong bộ bài. Lá đầu tiên trả lời câu hỏi 1.",
+
+      allDrawn: "Ba lá bài đã nằm trên bàn. Sẵn sàng nghe thông điệp chưa?",
+
+      reading: "Đang đọc bài...",
+
+      overall: "Thông điệp chung",
+
+      upright: "Xuôi",
+
+      reversed: "Ngược",
+
+      cardSlot: "Lá {number}",
+
+      filled: "Đã điền {count}/{total}",
+
+      questionExample1: "Ví dụ: Điều gì đang cản trở mình lúc này?",
+
+      questionExample2: "Ví dụ: Mình nên làm gì trong vài tuần tới?",
+
+      questionExample3: "Ví dụ: Kết quả sẽ ra sao nếu mình tiếp tục?",
+
+      suggestions: "Gợi ý nhanh (điền vào ô trống đầu tiên):",
+
+      suggestion1: "Chuyện tình cảm của mình sắp tới sẽ thế nào?",
+
+      suggestion2: "Mình nên tập trung vào điều gì trong công việc?",
+
+      suggestion3: "Người ấy đang nghĩ gì về mình?",
+
+      suggestion4: "Mình cần buông bỏ điều gì để nhẹ lòng hơn?",
+    },
+
     title: "Trải bài Tarot",
 
     subtitle:
@@ -1435,6 +1505,20 @@ const vietnamese = {
       strong: "mạnh",
     },
     hint: "nên dùng từ 12 ký tự, kết hợp chữ, số và ký hiệu",
+  },
+
+  chatHeads: {
+    label: "Bong bóng chat",
+    open: "Mở cuộc trò chuyện với {name}",
+    openWithUnread: "Mở cuộc trò chuyện với {name}, {count} tin nhắn mới",
+    dismiss: "Ẩn bong bóng của {name}",
+    closeAll: "Đóng tất cả bong bóng chat",
+    windowLabel: "Trò chuyện với {name}",
+    expand: "Mở toàn màn hình",
+    minimize: "Thu nhỏ",
+    close: "Đóng",
+    settingTitle: "Bong bóng chat",
+    settingDescription: "Hiện bong bóng khi có tin nhắn mới để trả lời nhanh. Tắt để chỉ báo ở thanh bên như cũ.",
   },
 
   chatStatus: {

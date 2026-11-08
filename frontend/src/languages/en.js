@@ -344,10 +344,34 @@ const english = {
 
       newFortune: "Reset cookie",
 
+      resetHint: "Admin only: open today's cookie again",
+
+      resetFailed: "Could not reset the cookie.",
+
       fallback: "Slow down, breathe in, and trust your pace.",
 
       shareHint:
         "Love this note? Share it with a friend who needs the same vibe.",
+
+      eyebrow: "A small daily ritual",
+
+      tapMore: "Tap {count} more times",
+
+      tapLast: "One more tap!",
+
+      todayLabel: "Today's note",
+
+      lucky: "Lucky numbers",
+
+      copy: "Copy",
+
+      copied: "Note copied",
+
+      share: "Share",
+
+      nextIn: "Next cookie in {time}",
+
+      stepsTitle: "How to enjoy it",
 
       ritualSteps: [
         "Set a soft intention or question in your mind.",
@@ -1188,6 +1212,52 @@ const english = {
   },
 
   tarot: {
+    ui: {
+      situationLabel: "Your current situation",
+
+      situationPlaceholder: "Describe what you are feeling, facing or going through...",
+
+      energy: "Energy",
+
+      pickTitle: "Pick three cards",
+
+      pickCard: "Draw a card from the deck",
+
+      lockedHint: "Fill in your situation and all three questions to unlock the deck.",
+
+      drawHint: "Pick any three cards from the deck. The first one answers question 1.",
+
+      allDrawn: "All three cards are on the table. Ready for the message?",
+
+      reading: "Reading the cards...",
+
+      overall: "Overall message",
+
+      upright: "Upright",
+
+      reversed: "Reversed",
+
+      cardSlot: "Card {number}",
+
+      filled: "{count}/{total} filled",
+
+      questionExample1: "e.g. What is holding me back right now?",
+
+      questionExample2: "e.g. What should I do in the coming weeks?",
+
+      questionExample3: "e.g. Where does this lead if I keep going?",
+
+      suggestions: "Quick ideas (fills the first empty box):",
+
+      suggestion1: "How will my love life unfold soon?",
+
+      suggestion2: "What should I focus on at work?",
+
+      suggestion3: "What does that person think of me?",
+
+      suggestion4: "What do I need to let go of to feel lighter?",
+    },
+
     title: "Tarot Reading",
 
     subtitle: "Accumulate {required} energy (+1 per day) before drawing cards.",
@@ -1427,6 +1497,20 @@ const english = {
       strong: "strong",
     },
     hint: "use 12+ characters and mix letters, numbers and symbols",
+  },
+
+  chatHeads: {
+    label: "Chat bubbles",
+    open: "Open chat with {name}",
+    openWithUnread: "Open chat with {name}, {count} new messages",
+    dismiss: "Hide {name}'s bubble",
+    closeAll: "Close all chat bubbles",
+    windowLabel: "Chat with {name}",
+    expand: "Open full screen",
+    minimize: "Minimize",
+    close: "Close",
+    settingTitle: "Chat bubbles",
+    settingDescription: "Show a bubble for new messages so you can reply right away. Turn off to only see the dot in the sidebar, as before.",
   },
 
   chatStatus: {

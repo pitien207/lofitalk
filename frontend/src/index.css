@@ -108,16 +108,18 @@ html[data-theme="lofi"] {
   }
 }
 
+/* daisyUI 4 stores theme colours as raw oklch components ("62% 0.1 50"), so they must be
+   wrapped in oklch(); a bare var(--p) is an invalid colour and left the button transparent. */
 .btn-primary,
 .btn-primary:focus-visible {
-  background-color: var(--p, var(--brand-color));
-  border-color: var(--p, var(--brand-color));
-  color: var(--pc, #fff);
+  background-color: oklch(var(--p));
+  border-color: oklch(var(--p));
+  color: oklch(var(--pc));
 }
 
 .btn-primary:hover {
-  background-color: var(--pf, var(--brand-color-hover));
-  border-color: var(--pf, var(--brand-color-hover));
+  background-color: oklch(var(--p) / 0.85);
+  border-color: oklch(var(--p) / 0.85);
 }
 
 .text-primary {
@@ -164,25 +166,6 @@ html[data-theme="lofi"] {
 .lofitalk-select option {
   background-color: #0f1119;
   color: #f5f5f5;
-}
-
-.fortune-confetti-piece {
-  animation-name: fortune-confetti;
-  animation-fill-mode: forwards;
-  animation-timing-function: ease-out;
-  opacity: 0;
-  transform-origin: center;
-}
-
-@keyframes fortune-confetti {
-  0% {
-    opacity: 1;
-    transform: rotate(var(--fortune-rotation, 0deg)) translateY(0);
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(var(--fortune-rotation, 0deg)) translateY(140px);
-  }
 }
 
 /* Accessibility (WCAG AA 4.5:1): the muted text shades were slightly too faint on

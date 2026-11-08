@@ -1,5 +1,5 @@
 import express from "express";
-import { protectRoute } from "../middleware/auth.middleware.js";
+import { protectRoute, requireAdmin } from "../middleware/auth.middleware.js";
 import {
   requireObjectIdParam,
   requireScalarFields,
@@ -25,6 +25,7 @@ import {
   getRecommendedUsers,
   getUserProfile,
   openFortuneCookie,
+  resetMyFortuneCookie,
   removeFriend,
   sendFriendRequest,
   getCurrentUser,
@@ -58,6 +59,8 @@ router.post(
   validate({ body: S.fortuneCookieBody }),
   openFortuneCookie
 );
+// Admins only: reset their own cookie to test the opening again.
+router.delete("/fortune-cookie", requireAdmin, resetMyFortuneCookie);
 router.delete("/friends/:id", removeFriend);
 router.post("/block/:id", blockUser);
 router.delete("/block/:id", unblockUser);

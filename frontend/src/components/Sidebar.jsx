@@ -11,16 +11,14 @@ import {
   Wand2Icon,
   HomeIcon,
   MessageSquareIcon,
-  CrownIcon,
   Gamepad2Icon,
   DramaIcon,
-  ShieldCheckIcon,
   ShieldIcon,
   SmartphoneIcon,
   UsersIcon,
   XIcon,
 } from "lucide-react";
-import logo from "../pictures/others/LofiTalk_logo.png";
+import BrandLogo from "./BrandLogo";
 import { useTranslation } from "../languages/useTranslation";
 import usePendingNotifications from "../hooks/usePendingNotifications";
 import useUnreadChats from "../hooks/useUnreadChats";
@@ -134,11 +132,7 @@ const Sidebar = () => {
   };
 
   const logoImg = (
-    <img
-      src={logo}
-      alt={rail ? "" : "LofiTalk"}
-      className="size-10 rounded-full object-cover"
-    />
+    <BrandLogo accountType={authUser?.accountType} alt={rail ? "" : "LofiTalk"} />
   );
 
   return (
@@ -189,16 +183,6 @@ const Sidebar = () => {
             <span className="text-2xl font-bold font-mono bg-clip-text text-transparent bg-gradient-to-r from-[#FF5E5E] to-[#FF9A9A] tracking-wider">
               LofiTalk
             </span>
-            {authUser?.accountType === "admin" && (
-              <span className="inline-flex items-center justify-center rounded-full bg-primary/15 text-primary border border-primary/30 p-1">
-                <ShieldCheckIcon className="size-4" />
-              </span>
-            )}
-            {authUser?.accountType === "plus" && (
-              <span className="inline-flex items-center justify-center rounded-full bg-secondary/15 text-secondary border border-secondary/30 p-1">
-                <CrownIcon className="size-4" />
-              </span>
-            )}
           </Link>
 
           <button

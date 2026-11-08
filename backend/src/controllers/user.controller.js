@@ -452,6 +452,17 @@ export async function getFortuneCookie(req, res) {
   }
 }
 
+// Admin testing aid: lets an admin open today's cookie again (own account only).
+export async function resetMyFortuneCookie(req, res) {
+  try {
+    const fortuneState = await resetFortuneCookieForUser(req.user.id);
+    return res.status(200).json(buildFortuneResponse(fortuneState));
+  } catch (error) {
+    console.error("Error resetting fortune cookie", error.message);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+}
+
 export async function openFortuneCookie(req, res) {
   try {
     const userId = req.user.id;

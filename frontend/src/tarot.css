@@ -1,114 +1,254 @@
-.tarot-card-slot {
-  perspective: 1400px;
+/* Tarot table: a deep velvet reading cloth in the colours of the card back (fixed, so
+   the card art reads the same in every theme) with three slots and the deck fanned out
+   underneath. Text on it: 13:1 (body) and 8:1 (muted). */
+
+/* Situation + question boxes: large type, grow with their content where supported. */
+.tarot-field {
+  border-color: oklch(var(--bc) / 0.2);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.tarot-field::placeholder {
+  color: oklch(var(--bc) / 0.5);
+}
+.tarot-field:hover {
+  border-color: oklch(var(--bc) / 0.35);
+}
+.tarot-field:focus,
+.tarot-field:focus-visible {
+  outline: none;
+  border-color: oklch(var(--p));
+  box-shadow: 0 0 0 3px oklch(var(--p) / 0.2);
+}
+.tarot-field--question {
+  resize: none;
+  min-height: 4.25rem;
+  field-sizing: content;
+}
+
+.tarot-table {
+  --table-text: #ece9f4;
+  --table-muted: rgb(236 233 244 / 0.74);
+  --table-rule: rgb(214 186 120 / 0.2);
+  position: relative;
+  isolation: isolate;
+  color: var(--table-text);
+  background:
+    radial-gradient(80% 55% at 50% 0%, rgb(139 124 246 / 0.16), transparent 70%),
+    radial-gradient(120% 80% at 50% 115%, rgb(0 0 0 / 0.5), transparent 60%),
+    linear-gradient(180deg, #1c1938, #111023);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  box-shadow: 0 20px 50px -30px rgb(10 8 30 / 0.8);
+}
+
+/* thin inset rule, like the border printed on the cards */
+.tarot-table::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  z-index: -1;
+  border: 1px solid var(--table-rule);
+  border-radius: calc(var(--rounded-box, 1rem) - 4px);
+  pointer-events: none;
+}
+
+.tarot-table-muted {
+  color: var(--table-muted);
+}
+
+.tarot-table .tarot-table-btn {
+  color: var(--table-text);
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.14);
+}
+.tarot-table .btn:disabled {
+  color: rgb(236 233 244 / 0.5);
+  background: rgb(255 255 255 / 0.06);
+  border-color: rgb(255 255 255 / 0.1);
+}
+.tarot-table .tarot-table-btn:hover {
+  background: rgb(255 255 255 / 0.12);
+  border-color: rgb(255 255 255 / 0.28);
+}
+
+/* ---- slots ---- */
+.tarot-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 8.5rem));
+  gap: clamp(0.75rem, 5vw, 3.5rem);
+  justify-content: center;
+}
+
+.tarot-slot {
   display: flex;
+  width: 100%;
+  max-width: 8.5rem;
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
 }
 
-.tarot-card {
-  width: clamp(150px, 30vw, 210px);
-  aspect-ratio: 2 / 3.3;
-  border-radius: 20px;
-  background: radial-gradient(
-    circle at 30% 20%,
-    rgba(255, 255, 255, 0.95),
-    rgba(147, 197, 253, 0.35)
-  );
-  border: 1px solid rgba(99, 102, 241, 0.25);
-  box-shadow: 0 20px 40px rgba(30, 41, 59, 0.25);
+.tarot-slot__frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  perspective: 1000px;
+}
+
+.tarot-slot__empty {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  border: 1px solid rgb(214 186 120 / 0.3);
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 50% 50%, rgb(139 124 246 / 0.1), transparent 70%),
+    rgb(255 255 255 / 0.025);
+  box-shadow: inset 0 0 0 4px rgb(17 16 35 / 0.6), inset 0 0 0 5px rgb(214 186 120 / 0.14);
+  font-family: ui-serif, Georgia, serif;
+  font-size: 1.25rem;
+  color: rgb(214 186 120 / 0.75);
+}
+
+.tarot-slot__label {
+  font-family: ui-serif, Georgia, serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  color: rgb(214 186 120 / 0.9);
+}
+
+/* ---- flip card in a slot ---- */
+.tarot-flip {
+  position: absolute;
+  inset: 0;
   transform-style: preserve-3d;
-  padding: 10px;
+  transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.tarot-flip.is-flipped {
+  transform: rotateY(180deg);
 }
 
-.tarot-card-slot--clickable {
-  cursor: pointer;
+.tarot-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.7);
 }
-
-.tarot-card--interactive {
-  cursor: pointer;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.tarot-card--interactive:hover,
-.tarot-card--interactive:focus-visible {
-  transform: translateY(-6px);
-  box-shadow: 0 24px 48px rgba(30, 41, 59, 0.35);
-  outline: none;
-}
-
-.tarot-card--flip {
-  animation: tarotFlip 0.7s ease;
-}
-
-.tarot-card__image {
+.tarot-face img,
+.tarot-fan-card img,
+.tarot-flying img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 14px;
-  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.35);
-  transition: transform 0.4s ease;
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
+}
+.tarot-face--front {
+  transform: rotateY(180deg);
+  background: #f3ede0;
+  padding: 4px;
+}
+.tarot-face--front img {
+  border-radius: 6px;
+}
+.tarot-face--front img.is-reversed {
+  transform: rotate(180deg);
 }
 
-.energy-bar {
+/* ---- the fanned deck ---- */
+.tarot-fan {
   position: relative;
-  height: 16px;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    rgba(229, 231, 235, 0.5),
-    rgba(209, 213, 219, 0.5)
-  );
+  width: 100%;
   overflow: hidden;
+  /* room for the hover lift */
+  padding-top: 24px;
 }
 
-.energy-bar__fill {
+.tarot-fan-card {
   position: absolute;
-  top: 0;
-  left: 0;
   bottom: 0;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #22d3ee, #a855f7);
-  box-shadow: 0 0 20px rgba(168, 85, 247, 0.4);
-  transition: width 0.4s ease;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1b1b22;
+  box-shadow: -2px 0 8px rgb(0 0 0 / 0.45);
+  cursor: pointer;
+  transform: rotate(var(--angle));
+  transition: transform 0.2s ease, filter 0.2s ease;
+  animation: tarot-deal 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  animation-delay: var(--deal-delay, 0s);
+}
+.tarot-fan-card:hover,
+.tarot-fan-card:focus-visible {
+  transform: rotate(var(--angle)) translateY(-22px);
+  filter: brightness(1.12);
+  outline: none;
+}
+.tarot-fan-card:focus-visible {
+  box-shadow: 0 0 0 2px #ece9e4, -2px 0 8px rgb(0 0 0 / 0.45);
+}
+.tarot-fan-card.is-picked {
+  visibility: hidden;
 }
 
-.energy-bar__icons {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  padding: 0 4px;
-  height: 100%;
+.tarot-fan.is-locked .tarot-fan-card {
+  filter: brightness(0.55) saturate(0.7);
+  cursor: not-allowed;
+}
+.tarot-fan.is-locked .tarot-fan-card:hover {
+  transform: rotate(var(--angle));
 }
 
-.energy-orb {
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(148, 163, 184, 0.4);
-  align-self: center;
-  box-shadow: inset 0 2px 4px rgba(148, 163, 184, 0.4);
+.tarot-fan.is-done {
+  opacity: 0.35;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
 }
 
-.energy-orb--active {
-  background: #fcd34d;
-  border-color: #f59e0b;
-  box-shadow: 0 0 10px rgba(251, 191, 36, 0.8),
-    inset 0 2px 6px rgba(245, 158, 11, 0.8);
+/* the card travelling from the fan to its slot (position: fixed, animated in JS) */
+.tarot-flying {
+  position: fixed;
+  z-index: 60;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: 0 20px 40px -10px rgb(0 0 0 / 0.75);
+  pointer-events: none;
 }
 
-@keyframes tarotFlip {
-  0% {
-    transform: rotateY(90deg) scale(0.9);
+/* ---- reading ---- */
+.tarot-reading {
+  animation: tarot-rise 0.5s ease-out backwards;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes tarot-deal {
+  from {
     opacity: 0;
+    transform: rotate(0deg) translateY(40px);
   }
-  100% {
-    transform: rotateY(0deg) scale(1);
-    opacity: 1;
+}
+
+@keyframes tarot-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarot-fan-card,
+  .tarot-reading {
+    animation: none;
+  }
+  .tarot-flip {
+    transition-duration: 0.01s;
   }
 }

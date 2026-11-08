@@ -11,6 +11,7 @@ import GameInviteListener from "./components/GameInviteListener.jsx";
 import MatchMindSocketBridge from "./components/MatchMindSocketBridge.jsx";
 import RealtimeIdleManager from "./components/RealtimeIdleManager.jsx";
 import RealtimeNotificationsBridge from "./components/RealtimeNotificationsBridge.jsx";
+import ChatHeads from "./components/ChatHeads.jsx";
 import { useThemeStore } from "./store/useThemeStore.js";
 import { MatchMindGameProvider } from "./hooks/useMatchMindGame.jsx";
 
@@ -257,6 +258,7 @@ const App = () => {
           <GameInviteListener />
           <MatchMindSocketBridge />
           <RealtimeNotificationsBridge />
+          <ChatHeads />
         </>
       )}
 

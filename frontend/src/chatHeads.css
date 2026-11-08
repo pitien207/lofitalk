@@ -1,0 +1,204 @@
+/* Messenger-style chat bubbles + mini chat window (components/ChatHeads.jsx). */
+
+.chat-heads {
+  position: fixed;
+  right: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 40; /* above the navbar (30), below the phone drawer and modals (50) */
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+.chat-heads > * {
+  pointer-events: auto;
+}
+
+/* ---------- bubbles ---------- */
+.chat-heads__stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-head {
+  position: relative;
+  animation: chat-head-in 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.chat-head__button {
+  position: relative;
+  display: block;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 2px oklch(var(--b1)), 0 6px 18px rgb(0 0 0 / 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.chat-head__button:hover {
+  transform: scale(1.06);
+}
+.chat-head__button:focus-visible,
+.chat-head__button.is-open {
+  outline: none;
+  box-shadow: 0 0 0 2px oklch(var(--b1)), 0 0 0 4px oklch(var(--p)), 0 6px 18px rgb(0 0 0 / 0.28);
+}
+
+.chat-head__badge {
+  position: absolute;
+  top: -0.2rem;
+  right: -0.2rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.25rem;
+  border-radius: 9999px;
+  border: 2px solid oklch(var(--b1));
+  background: oklch(var(--er));
+  color: oklch(var(--erc));
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.chat-head__dismiss {
+  position: absolute;
+  top: -0.3rem;
+  left: -0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  border: 1px solid oklch(var(--bc) / 0.2);
+  background: oklch(var(--b1));
+  color: oklch(var(--bc));
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.chat-head:hover .chat-head__dismiss,
+.chat-head:focus-within .chat-head__dismiss {
+  opacity: 1;
+  transform: scale(1);
+}
+.chat-head__dismiss:hover {
+  background: oklch(var(--b2));
+}
+
+/* Name + preview, to the left of the bubble. */
+.chat-head__peek {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 0.75rem);
+  width: max-content;
+  max-width: 14rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.875rem;
+  border: 1px solid oklch(var(--bc) / 0.12);
+  background: oklch(var(--b1));
+  color: oklch(var(--bc));
+  text-align: left;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(6px, -50%);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.chat-head.is-peeking .chat-head__peek {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, -50%);
+}
+@media (hover: hover) {
+  .chat-head:hover .chat-head__peek {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+  }
+}
+/* the open window already shows that conversation */
+.chat-head:has(.is-open) .chat-head__peek {
+  display: none;
+}
+
+.chat-heads__close-all {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.chat-heads__stack:hover .chat-heads__close-all,
+.chat-heads__close-all:focus-within {
+  opacity: 1;
+}
+
+/* touch screens have no hover: keep the close buttons visible */
+@media (hover: none) {
+  .chat-head__dismiss,
+  .chat-heads__close-all {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- mini chat window ---------- */
+.chat-mini {
+  width: 21rem;
+  height: min(28rem, calc(100dvh - 6rem));
+  animation: chat-mini-in 0.22s ease-out;
+  transform-origin: bottom right;
+}
+
+/* Phones: the window is a bottom sheet over the page; the bubbles step aside. */
+@media (max-width: 639px) {
+  .chat-mini {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: min(75dvh, 36rem);
+    border-bottom: 0;
+  }
+  .chat-heads.has-window .chat-heads__stack {
+    display: none;
+  }
+}
+
+@keyframes chat-head-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes chat-mini-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-head,
+  .chat-mini {
+    animation: none;
+  }
+  .chat-head__button,
+  .chat-head__peek,
+  .chat-head__dismiss {
+    transition: none;
+  }
+}
