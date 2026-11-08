@@ -9,7 +9,6 @@ import {
   MenuIcon,
   MessageSquareIcon,
   PaletteIcon,
-  PanelLeftOpenIcon,
   Settings2Icon,
 } from "lucide-react";
 import useLogout from "../hooks/useLogout";
@@ -43,9 +42,8 @@ const Navbar = ({ showSidebarToggle = false }) => {
     (state) => state.invites.matchmind.length > 0 || state.invites.truthlie.length > 0
   );
   const { logoutMutation } = useLogout();
-  const sidebarCollapsed = useSidebarStore((state) => state.collapsed);
   const mobileSidebarOpen = useSidebarStore((state) => state.mobileOpen);
-  const toggleSidebar = useSidebarStore((state) => state.toggle);
+  const openMobileSidebar = useSidebarStore((state) => state.openMobile);
   const isChatRoute = currentPath === "/chats" || currentPath.startsWith("/chat/");
 
   const closeSettings = () => {
@@ -82,10 +80,9 @@ const Navbar = ({ showSidebarToggle = false }) => {
     setActiveSetting(null);
   }, [currentPath]);
 
-  // On desktop the toggle (and the logo) only show while the sidebar is hidden;
-  // the sidebar has its own hide button.
-  const desktopToggleVisible = showSidebarToggle && sidebarCollapsed;
-  const brandVisibility = desktopToggleVisible || !showSidebarToggle ? "flex" : "flex lg:hidden";
+  // On desktop the sidebar is always visible (full or icon rail) and carries the
+  // logo and its own collapse/expand controls: the menu button and logo are phone-only.
+  const brandVisibility = showSidebarToggle ? "flex lg:hidden" : "flex";
 
   return (
     <nav className="bg-base-200 border-b border-base-300 sticky top-0 z-30 h-16 flex items-center">
@@ -95,19 +92,16 @@ const Navbar = ({ showSidebarToggle = false }) => {
             {showSidebarToggle && (
               <button
                 type="button"
-                className={`${ICON_BTN} relative ${
-                  desktopToggleVisible ? "" : "lg:hidden"
-                }`}
-                onClick={toggleSidebar}
-                aria-label={sidebarCollapsed ? t("a11y.showSidebar") : t("a11y.openMenu")}
-                title={sidebarCollapsed ? t("a11y.showSidebar") : t("a11y.openMenu")}
+                className={`${ICON_BTN} relative lg:hidden`}
+                onClick={openMobileSidebar}
+                aria-label={t("a11y.openMenu")}
+                title={t("a11y.openMenu")}
                 aria-controls="app-sidebar"
                 aria-expanded={mobileSidebarOpen}
               >
-                <MenuIcon className="size-6 lg:hidden" aria-hidden="true" />
-                <PanelLeftOpenIcon className="size-5 hidden lg:block opacity-70" aria-hidden="true" />
+                <MenuIcon className="size-6" aria-hidden="true" />
                 {/* Game invites live in the menu: hint at them on the button. */}
-                {hasGameInvite && <Dot className="top-2 right-2 lg:hidden" />}
+                {hasGameInvite && <Dot className="top-2 right-2" />}
               </button>
             )}
 

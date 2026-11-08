@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { SmileIcon } from "lucide-react";
+import { isDarkTheme } from "../constants";
 
 const EMOJI_PALETTE = [
   "😀",
@@ -28,7 +29,7 @@ const getTheme = () => {
     document.documentElement?.getAttribute("data-theme") ||
     document.body?.getAttribute("data-theme") ||
     "";
-  return attr?.toLowerCase().includes("dark") ? "dark" : "light";
+  return isDarkTheme(attr) ? "dark" : "light";
 };
 
 const EmojiPickerButton = ({ onSelect }) => {

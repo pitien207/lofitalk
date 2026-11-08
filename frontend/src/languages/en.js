@@ -239,6 +239,8 @@ const english = {
     notifications: "Notifications",
 
     theme: "Theme",
+    themeDark: "Dark",
+    themeLight: "Light",
 
     language: "Language",
 
@@ -1457,8 +1459,8 @@ const english = {
     mainMenu: "Main menu",
     openMenu: "Open menu",
     closeMenu: "Close menu",
-    hideSidebar: "Hide sidebar",
-    showSidebar: "Show sidebar",
+    hideSidebar: "Collapse sidebar",
+    showSidebar: "Expand sidebar",
   },
 };
 

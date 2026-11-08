@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-// Desktop (lg+): the sidebar can be hidden; the choice is remembered per browser.
+// Desktop (lg+): the sidebar can collapse to an icon rail; the choice is remembered per browser.
 // Phones/tablets (< lg): the sidebar is an off-canvas drawer, closed by default.
 const COLLAPSED_KEY = "lofitalk-sidebar-collapsed";
 
@@ -14,7 +14,7 @@ const readCollapsed = () => {
 
 export const DESKTOP_QUERY = "(min-width: 1024px)"; // Tailwind `lg`
 
-export const useSidebarStore = create((set, get) => ({
+export const useSidebarStore = create((set) => ({
   collapsed: readCollapsed(),
   mobileOpen: false,
   setCollapsed: (collapsed) => {
@@ -27,14 +27,4 @@ export const useSidebarStore = create((set, get) => ({
   },
   openMobile: () => set({ mobileOpen: true }),
   closeMobile: () => set({ mobileOpen: false }),
-  // One button for both layouts: hide/show on desktop, open/close the drawer on phones.
-  toggle: () => {
-    const isDesktop =
-      typeof window !== "undefined" && window.matchMedia?.(DESKTOP_QUERY).matches;
-    if (isDesktop) {
-      get().setCollapsed(!get().collapsed);
-    } else {
-      set({ mobileOpen: !get().mobileOpen });
-    }
-  },
 }));

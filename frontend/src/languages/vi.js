@@ -238,6 +238,8 @@ const vietnamese = {
     notifications: "Thông báo",
 
     theme: "Giao diện",
+    themeDark: "Tối",
+    themeLight: "Sáng",
 
     language: "Ngôn ngữ",
 
@@ -1465,8 +1467,8 @@ const vietnamese = {
     mainMenu: "Menu chính",
     openMenu: "Mở menu",
     closeMenu: "Đóng menu",
-    hideSidebar: "Ẩn thanh bên",
-    showSidebar: "Hiện thanh bên",
+    hideSidebar: "Thu gọn thanh bên",
+    showSidebar: "Mở rộng thanh bên",
   },
 };
 
