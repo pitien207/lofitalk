@@ -1,7 +1,15 @@
 import User from "../models/User.js";
 import PendingSignup from "../models/PendingSignup.js";
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
 import { signAuthToken, verifyAuthToken } from "../lib/authToken.js";
+import {
+  GoogleAuthError,
+  confirmWithGoogle,
+  getGooglePublicConfig,
+  isGoogleAuthEnabled,
+  verifyGoogleCode,
+} from "../lib/googleAuth.js";
 import { disconnectUserSockets } from "../lib/chatSocket.js";
 import { getActiveBan, suspendedResponse } from "../lib/accountStatus.js";
 import {
@@ -204,8 +212,17 @@ export async function login(req, res) {
     }
 
     const isPasswordCorrect = await user.matchPassword(String(password));
-    if (!isPasswordCorrect)
+    if (!isPasswordCorrect) {
+      if (user.hasPassword === false) {
+        // Created with Google: there is no password the user could know.
+        return res.status(401).json({
+          code: "GOOGLE_ACCOUNT",
+          message:
+            'This account signs in with Google. Use "Continue with Google" or reset your password.',
+        });
+      }
       return res.status(401).json({ message: "Invalid email or password" });
+    }
 
     // Only revealed after a correct password.
     const ban = getActiveBan(user);
@@ -230,6 +247,119 @@ export async function login(req, res) {
     });
   } catch (error) {
     console.log("Error in login controller", error.message);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+}
+
+// GET /api/auth/google/config -> { enabled, clientId } (the web app hides the button when off).
+export function googleConfig(req, res) {
+  res.set("Cache-Control", "no-cache");
+  res.status(200).json(getGooglePublicConfig());
+}
+
+const googleDisabledResponse = (res) =>
+  res.status(503).json({
+    code: "GOOGLE_AUTH_DISABLED",
+    message: "Google sign-in is not available right now.",
+  });
+
+const googleFailedResponse = (res) =>
+  res.status(401).json({
+    code: "GOOGLE_AUTH_FAILED",
+    message: "Google sign-in failed. Please try again.",
+  });
+
+// POST /api/auth/google  body: { code }  (authorization code from the Google popup)
+// Signs in the user linked to this Google account; otherwise links the account with the same
+// (Google-verified) email, or creates a new one. New accounts continue with onboarding.
+export async function googleLogin(req, res) {
+  if (!isGoogleAuthEnabled()) return googleDisabledResponse(res);
+
+  let profile;
+  try {
+    profile = await verifyGoogleCode(String(req.body.code));
+  } catch (error) {
+    if (error instanceof GoogleAuthError) {
+      console.warn("Google sign-in rejected:", error.message);
+      return googleFailedResponse(res);
+    }
+    console.error("Google sign-in error:", error);
+    return res.status(502).json({ message: "Could not reach Google. Please try again." });
+  }
+
+  if (!profile.email || !profile.emailVerified || !emailRegex.test(profile.email)) {
+    return res.status(400).json({
+      code: "GOOGLE_EMAIL_UNVERIFIED",
+      message: "Your Google account has no verified email address.",
+    });
+  }
+
+  try {
+    let user = await User.findOne({ googleId: profile.googleId });
+    let created = false;
+
+    if (!user) {
+      user = await findUserByEmail(profile.email);
+      if (user) {
+        if (user.googleId && user.googleId !== profile.googleId) {
+          // The email moved to another Google account: keep the existing link.
+          return res.status(409).json({
+            code: "GOOGLE_ACCOUNT_MISMATCH",
+            message: "This email is already linked to a different Google account.",
+          });
+        }
+        // Google has verified that the caller owns this address.
+        user.googleId = profile.googleId;
+        user.isEmailVerified = true;
+        user.verificationCode = undefined;
+        user.verificationCodeExpiresAt = undefined;
+      }
+    }
+
+    if (!user) {
+      const randomAvatarPath = getRandomAvatar(undefined, "web");
+      user = new User({
+        email: profile.email,
+        fullName: (profile.name || profile.email.split("@")[0]).slice(0, 100),
+        // Required by the schema but never usable: Google users set one via reset/settings.
+        password: crypto.randomBytes(32).toString("hex"),
+        hasPassword: false,
+        googleId: profile.googleId,
+        profilePic: randomAvatarPath ? withAvatarVersion(buildAssetUrl(randomAvatarPath)) : "",
+        avatarVersion: Date.now(),
+        isEmailVerified: true,
+      });
+      created = true;
+    }
+
+    const ban = getActiveBan(user);
+    if (ban) {
+      if (user.isModified()) await user.save();
+      return res.status(403).json(suspendedResponse(ban));
+    }
+
+    await normalizeStoredEmail(user);
+    user.isOnline = true;
+    user.lastActiveAt = new Date();
+    await user.save();
+    // A half-finished email signup for this address is no longer needed.
+    await PendingSignup.deleteOne({ email: user.email });
+
+    const token = signAuthToken(user);
+    setAuthCookie(res, token);
+
+    res.status(created ? 201 : 200).json({
+      success: true,
+      created,
+      ...(wantsTokenInBody(req) ? { token } : {}),
+      user: toPublicUser(user),
+    });
+  } catch (error) {
+    if (error?.code === 11000) {
+      // Two simultaneous first sign-ins with the same Google account.
+      return res.status(409).json({ message: "Please try signing in again." });
+    }
+    console.error("Error in googleLogin controller", error);
     res.status(500).json({ message: "Internal Server Error" });
   }
 }
@@ -358,12 +488,10 @@ export async function verifySignupCode(req, res) {
 
 export async function updatePassword(req, res) {
   try {
-    const { currentPassword, newPassword } = req.body;
+    const { currentPassword, newPassword, googleCode } = req.body;
 
-    if (!currentPassword || !newPassword) {
-      return res
-        .status(400)
-        .json({ message: "Both current and new passwords are required" });
+    if (!newPassword) {
+      return res.status(400).json({ message: "A new password is required" });
     }
 
     if (String(newPassword).length < MIN_PASSWORD_LENGTH) {
@@ -375,12 +503,28 @@ export async function updatePassword(req, res) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    const isMatch = await user.matchPassword(String(currentPassword));
-    if (!isMatch) {
-      return res.status(400).json({ message: "Current password is incorrect" });
+    if (user.hasPassword === false) {
+      // Google account without a password yet: confirm with Google instead.
+      if (!(await confirmWithGoogle(user, googleCode))) {
+        return res.status(400).json({
+          code: "GOOGLE_CONFIRMATION_REQUIRED",
+          message: "Please confirm with your Google account to set a password.",
+        });
+      }
+    } else {
+      if (!currentPassword) {
+        return res
+          .status(400)
+          .json({ message: "Both current and new passwords are required" });
+      }
+      const isMatch = await user.matchPassword(String(currentPassword));
+      if (!isMatch) {
+        return res.status(400).json({ message: "Current password is incorrect" });
+      }
     }
 
     user.password = newPassword;
+    user.hasPassword = true;
     // Log out every other session; this one gets a fresh token below.
     user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
@@ -492,6 +636,7 @@ export async function resetPassword(req, res) {
     }
 
     user.password = newPassword;
+    user.hasPassword = true;
     user.passwordResetCode = undefined;
     user.passwordResetCodeExpiresAt = undefined;
     user.passwordResetAttempts = 0;

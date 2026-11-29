@@ -14,6 +14,26 @@ export const login = async (loginData) => {
   const response = await axiosInstance.post("/auth/login", loginData);
   return response.data;
 };
+// { enabled, clientId }: whether "Continue with Google" is configured on the server.
+export const getGoogleAuthConfig = async () => {
+  try {
+    const response = await axiosInstance.get("/auth/google/config");
+    return response.data;
+  } catch {
+    return { enabled: false };
+  }
+};
+
+// Exchanges the code from Google's popup for a LofiTalk session (cookie).
+export const googleLogin = async (code) => {
+  const response = await axiosInstance.post(
+    "/auth/google",
+    { code },
+    { headers: { "X-Requested-With": "XmlHttpRequest" } }
+  );
+  return response.data;
+};
+
 export const logout = async () => {
   const response = await axiosInstance.post("/auth/logout");
   return response.data;
@@ -321,9 +341,10 @@ export async function unbanUser(userId) {
   return response.data;
 }
 
-// Permanently deletes the signed-in account (password confirmation required).
-export async function deleteMyAccount(password) {
-  const response = await axiosInstance.delete("/users/me", { data: { password } });
+// Permanently deletes the signed-in account: { password } or, for accounts created with
+// Google, { googleCode } from a fresh Google confirmation.
+export async function deleteMyAccount(confirmation) {
+  const response = await axiosInstance.delete("/users/me", { data: confirmation });
   return response.data;
 }
 

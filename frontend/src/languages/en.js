@@ -62,6 +62,16 @@ const english = {
 
     createOne: "Create one",
 
+    orDivider: "or",
+
+    continueWithGoogle: "Continue with Google",
+
+    googleConnecting: "Connecting to Google...",
+
+    googleError: "Google sign-in failed. Please try again.",
+
+    googlePopupBlocked: "The Google window was blocked. Allow pop-ups for this site and try again.",
+
     signupIllustrationTitle: "Create your cozy circle",
 
     signupIllustrationSubtitle:
@@ -779,6 +789,13 @@ const english = {
 
     passwordError: "Unable to update password. Please try again.",
 
+    passwordSetTitle: "Set a password",
+
+    passwordGoogleNote:
+      "You sign in with Google and have no password yet. Set one to also sign in with your email.",
+
+    passwordSetSubmit: "Confirm with Google & set password",
+
     message: "Message",
 
     removeFriend: "Remove friend",
@@ -1148,6 +1165,9 @@ const english = {
     cancel: "Cancel",
     success: "Your account has been deleted.",
     error: "Could not delete the account.",
+    confirmTextGoogle:
+      "All your data will be removed immediately and cannot be recovered. Confirm with your Google account to continue.",
+    confirmGoogle: "Confirm with Google & delete",
   },
 
   suspension: {

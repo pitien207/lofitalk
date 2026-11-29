@@ -19,6 +19,17 @@ const userSchema = new mongoose.Schema(
       required: true,
       minLength: 6,
     },
+    // false for accounts created with "Sign in with Google": their password is a random
+    // value nobody knows, so password checks use a Google re-confirmation instead.
+    hasPassword: {
+      type: Boolean,
+      default: true,
+    },
+    // Google account subject ("sub"), set on the first Google sign-in.
+    googleId: {
+      type: String,
+      default: undefined,
+    },
     bio: {
       type: String,
       default: "",
@@ -215,6 +226,8 @@ const stripSensitiveFields = (ret = {}) => {
   delete ret.passwordResetCodeExpiresAt;
   delete ret.passwordResetAttempts;
   delete ret.tokenVersion;
+  delete ret.googleId;
+  delete ret.hasPassword;
   delete ret.__v;
   return ret;
 };
@@ -226,6 +239,12 @@ userSchema.set("toJSON", {
 userSchema.set("toObject", {
   transform: (_doc, ret) => stripSensitiveFields(ret),
 });
+
+// One LofiTalk account per Google account; most users have no googleId (partial index).
+userSchema.index(
+  { googleId: 1 },
+  { unique: true, partialFilterExpression: { googleId: { $type: "string" } } }
+);
 
 //pre hook to hash password before saving
 userSchema.pre("save", async function (next) {

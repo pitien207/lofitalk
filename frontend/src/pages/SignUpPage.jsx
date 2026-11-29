@@ -8,6 +8,7 @@ import { useTranslation } from "../languages/useTranslation";
 import LanguageSelector from "../components/LanguageSelector";
 import PasswordInput from "../components/PasswordInput";
 import PasswordStrength from "../components/PasswordStrength";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -220,6 +221,8 @@ const SignUpPage = () => {
                       t("auth.createAccount")
                     )}
                   </button>
+
+                  <GoogleSignInButton />
 
                   <div className="text-center mt-4">
                     <p className="text-sm">

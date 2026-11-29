@@ -250,6 +250,8 @@ Trên Portal: **Application → Containers → Edit and deploy → Environment v
 | `MAIL_PASS` | Reference a secret | `mail-pass` |
 | `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT` | Manual | Không bắt buộc, xem mục 6.5 |
 | `VAPID_PRIVATE_KEY` | Reference a secret | `vapid-private-key` |
+| `GOOGLE_CLIENT_ID` | Manual | Không bắt buộc, xem mục 6.7 |
+| `GOOGLE_CLIENT_SECRET` | Reference a secret | `google-client-secret` |
 
 `NODE_ENV=production` và `PORT=8080` đã có sẵn trong image, không cần đặt.
 
@@ -312,6 +314,19 @@ Ghi chú: trên iPhone/iPad, thông báo đẩy chỉ chạy khi người dùng 
 
 ### 6.6 Proxy và rate limit
 App đặt `trust proxy` = 1 hop (ingress của Container Apps) để lấy đúng IP người dùng cho rate limit. Chỉ đổi khi có thêm proxy phía trước (ví dụ Cloudflare proxy bật) bằng biến `TRUST_PROXY_HOPS`. Bộ đếm rate limit nằm trong RAM, reset mỗi khi container khởi động lại.
+
+### 6.7 Đăng nhập bằng Google (miễn phí, không bắt buộc)
+Không đặt 2 biến `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` thì nút **Tiếp tục với Google** bị ẩn.
+
+1. Vào [Google Cloud Console](https://console.cloud.google.com/) → tạo (hoặc chọn) một project.
+2. **APIs & Services → OAuth consent screen** (Google Auth Platform → Branding/Audience): loại **External**, điền tên app "LofiTalk", email hỗ trợ, domain `nghiapham.org`. Scopes chỉ cần `openid`, `email`, `profile` (không cần Google duyệt app). Bấm **Publish app** để mọi tài khoản Google đều đăng nhập được (khi còn ở chế độ Testing chỉ các "Test users" mới dùng được).
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**, loại **Web application**:
+   - **Authorized JavaScript origins**: `https://lofitalk.nghiapham.org` và `http://localhost:5173` (chạy local).
+   - **Authorized redirect URIs**: để trống (app dùng popup).
+4. Copy **Client ID** → biến môi trường `GOOGLE_CLIENT_ID` (Manual, không bí mật). Lưu **Client secret** thành secret `google-client-secret` (mục 6.1) rồi đặt `GOOGLE_CLIENT_SECRET=secretref:google-client-secret`.
+5. Local: điền 2 giá trị vào `backend/.env` rồi khởi động lại backend.
+
+Cách hoạt động: lần đầu đăng nhập Google, nếu email (đã được Google xác minh) trùng một tài khoản có sẵn thì liên kết vào tài khoản đó, nếu không thì tạo tài khoản mới (chưa có mật khẩu) và chuyển sang trang onboarding. Tài khoản chưa có mật khẩu đặt mật khẩu / xoá tài khoản bằng cách xác nhận lại với Google.
 
 ---
 

@@ -7,16 +7,12 @@ import { getChatConversationModel } from "../models/ChatConversation.js";
 import { getChatMessageModel } from "../models/ChatMessage.js";
 import { disconnectUserSockets } from "../lib/chatSocket.js";
 import { removeAllPushSubscriptions } from "../lib/pushService.js";
+import { confirmWithGoogle } from "../lib/googleAuth.js";
 
-// DELETE /api/users/me  body: { password }
+// DELETE /api/users/me  body: { password } (or { googleCode } for accounts created with Google)
 // Permanently deletes the signed-in user's account and personal data (right to erasure).
 export async function deleteMyAccount(req, res) {
-  const { password } = req.body || {};
-  if (!password) {
-    return res
-      .status(400)
-      .json({ message: "Please enter your password to delete your account." });
-  }
+  const { password, googleCode } = req.body || {};
 
   try {
     const user = await User.findById(req.user._id);
@@ -24,9 +20,24 @@ export async function deleteMyAccount(req, res) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    const passwordOk = await user.matchPassword(String(password));
-    if (!passwordOk) {
-      return res.status(400).json({ message: "Password is incorrect" });
+    if (user.hasPassword === false) {
+      // No password exists: the user confirms with the linked Google account instead.
+      if (!(await confirmWithGoogle(user, googleCode))) {
+        return res.status(400).json({
+          code: "GOOGLE_CONFIRMATION_REQUIRED",
+          message: "Please confirm with your Google account to delete your account.",
+        });
+      }
+    } else {
+      if (!password) {
+        return res
+          .status(400)
+          .json({ message: "Please enter your password to delete your account." });
+      }
+      const passwordOk = await user.matchPassword(String(password));
+      if (!passwordOk) {
+        return res.status(400).json({ message: "Password is incorrect" });
+      }
     }
 
     const userId = user._id;

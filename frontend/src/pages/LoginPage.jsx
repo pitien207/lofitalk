@@ -4,18 +4,8 @@ import { Link } from "react-router";
 import useLogin from "../hooks/useLogin";
 import { useTranslation } from "../languages/useTranslation";
 import LanguageSelector from "../components/LanguageSelector";
-
-// Suspended accounts get the end date and the admin's reason; other errors show the server text.
-const describeLoginError = (error, t) => {
-  const data = error?.response?.data;
-  if (data?.code === "ACCOUNT_SUSPENDED") {
-    const base = data.permanent
-      ? t("suspension.permanent")
-      : t("suspension.message", { date: new Date(data.bannedUntil).toLocaleString() });
-    return data.reason ? `${base} ${t("suspension.reason", { reason: data.reason })}` : base;
-  }
-  return data?.message || error?.message || "Login failed";
-};
+import GoogleSignInButton from "../components/GoogleSignInButton";
+import { describeLoginError } from "../utils/authErrors";
 import {
   requestPasswordReset,
   resetPasswordWithCode,
@@ -217,6 +207,8 @@ const LoginPage = () => {
                       t("auth.signInButton")
                     )}
                   </button>
+
+                  <GoogleSignInButton />
 
                   <div className="text-center mt-4">
                     <p className="text-sm">

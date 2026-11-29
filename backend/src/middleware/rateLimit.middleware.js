@@ -88,6 +88,13 @@ export const reportLimiter = limiter({
   keyGenerator: userKey,
   message: "Too many reports. Please try again later.",
 });
+// Google sign-in: each call is a code exchange with Google. 30 per IP per 15 minutes.
+export const googleLoginLimiter = limiter({
+  windowMs: 15 * MINUTE,
+  limit: 30,
+  keyGenerator: ipKey,
+  message: "Too many sign-in attempts. Please try again later.",
+});
 // Account deletion checks the password: limit guesses from a hijacked session.
 export const accountDeletionLimiter = limiter({
   windowMs: 15 * MINUTE,

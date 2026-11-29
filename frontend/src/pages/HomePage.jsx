@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import useAuthUser from "../hooks/useAuthUser";
+import useGoogleAuth from "../hooks/useGoogleAuth";
+import { GoogleLogo } from "../components/GoogleSignInButton";
+import { describeGoogleError } from "../utils/authErrors";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { completeOnboarding, updatePassword } from "../lib/api";
@@ -67,6 +70,12 @@ const HomePage = () => {
     newPassword: "",
     confirmPassword: "",
   });
+  // Accounts created with Google have no password yet: they confirm with Google instead.
+  const needsGoogleConfirmation = authUser?.hasPassword === false;
+  const { requestCode: requestGoogleCode, ready: googleReady } = useGoogleAuth({
+    preload: needsGoogleConfirmation,
+  });
+  const [confirmingWithGoogle, setConfirmingWithGoogle] = useState(false);
 
   useEffect(() => {
     if (!authUser) return;
@@ -211,6 +220,7 @@ const HomePage = () => {
       mutationFn: updatePassword,
       onSuccess: () => {
         toast.success(t("profile.passwordSuccess"));
+        queryClient.invalidateQueries({ queryKey: ["authUser"] });
         setPasswordForm({
           currentPassword: "",
           newPassword: "",
@@ -238,6 +248,19 @@ const HomePage = () => {
     e.preventDefault();
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
       toast.error(t("profile.passwordMismatch"));
+      return;
+    }
+    if (needsGoogleConfirmation) {
+      // Google-only account: confirm in Google's popup instead of a current password.
+      const { newPassword } = passwordForm;
+      setConfirmingWithGoogle(true);
+      requestGoogleCode()
+        .then((googleCode) => changePassword({ newPassword, googleCode }))
+        .catch((error) => {
+          const message = describeGoogleError(error, t);
+          if (message) toast.error(message);
+        })
+        .finally(() => setConfirmingWithGoogle(false));
       return;
     }
     changePassword({
@@ -814,13 +837,18 @@ const HomePage = () => {
             <div className="card-body space-y-4">
               <div>
                 <h2 className="text-xl font-semibold">
-                  {t("profile.passwordTitle")}
+                  {needsGoogleConfirmation
+                    ? t("profile.passwordSetTitle")
+                    : t("profile.passwordTitle")}
                 </h2>
                 <p className="text-sm opacity-70">
-                  {t("profile.passwordSubtitle")}
+                  {needsGoogleConfirmation
+                    ? t("profile.passwordGoogleNote")
+                    : t("profile.passwordSubtitle")}
                 </p>
               </div>
               <form onSubmit={handlePasswordSubmit} className="space-y-3">
+                {!needsGoogleConfirmation && (
                 <div className="form-control">
                   <label className="label" htmlFor="home-current-password">
                     <span className="label-text">
@@ -839,6 +867,7 @@ const HomePage = () => {
                     required
                   />
                 </div>
+                )}
                 <div className="form-control">
                   <label className="label" htmlFor="home-new-password">
                     <span className="label-text">
@@ -883,12 +912,21 @@ const HomePage = () => {
                 <button
                   type="submit"
                   className="btn btn-outline w-full"
-                  disabled={isUpdatingPassword}
+                  disabled={
+                    isUpdatingPassword ||
+                    confirmingWithGoogle ||
+                    (needsGoogleConfirmation && !googleReady)
+                  }
                 >
-                  {isUpdatingPassword ? (
+                  {isUpdatingPassword || confirmingWithGoogle ? (
                     <>
                       <LoaderIcon className="size-4 mr-2 animate-spin" />
                       {t("profile.passwordSaving")}
+                    </>
+                  ) : needsGoogleConfirmation ? (
+                    <>
+                      <GoogleLogo className="size-4" />
+                      {t("profile.passwordSetSubmit")}
                     </>
                   ) : (
                     t("profile.passwordSubmit")

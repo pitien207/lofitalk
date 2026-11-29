@@ -96,8 +96,15 @@ export const resetPasswordBody = z.looseObject({
   newPassword,
 });
 
+// Google authorization codes are ~70-100 characters; leave headroom.
+const googleCode = z.string().trim().min(10).max(2048);
+
+export const googleLoginBody = z.looseObject({ code: googleCode });
+
+// Accounts created with Google have no password yet and confirm with googleCode instead.
 export const updatePasswordBody = z.looseObject({
-  currentPassword: anyPassword,
+  currentPassword: anyPassword.optional(),
+  googleCode: googleCode.optional(),
   newPassword,
 });
 
@@ -150,9 +157,15 @@ export const reportBody = z.looseObject({
   message: requiredText(500),
 });
 
-export const deleteAccountBody = z.looseObject({
-  password: anyPassword,
-});
+export const deleteAccountBody = z
+  .looseObject({
+    password: anyPassword.optional(),
+    googleCode: googleCode.optional(),
+  })
+  .refine((body) => body.password || body.googleCode, {
+    message: "Please enter your password to delete your account.",
+    path: ["password"],
+  });
 
 // ---- chat -----------------------------------------------------------------
 export const messagesQuery = z.looseObject({

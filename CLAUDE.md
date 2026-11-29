@@ -17,6 +17,7 @@ With `NODE_ENV=production` the backend also serves `frontend/dist` (SPA fallback
   Required: `MONGO_URI`, `JWT_SECRET_KEY`. `PORT` defaults to 8080 and the server binds `0.0.0.0`.
 - Tarot uses the **Anthropic Claude API** server-side only (`@anthropic-ai/sdk`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` default `claude-haiku-5-5`) with a JSON-schema `output_config` in `backend/src/controllers/tarot.controller.js`. Provider errors are logged, clients get a generic message.
 - `CHAT_MONGO_URI` is optional; when unset, chat models reuse the main Mongoose connection.
+- Sign in with Google (optional): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (secret); both empty = button hidden. Setup steps in `DEPLOYMENT.md` 6.7.
 - Web Push (optional): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (secret), `VAPID_SUBJECT`; all empty = feature off (`backend/src/lib/pushService.js`).
 - Frontend build-time overrides (optional): `VITE_API_BASE_URL`, `VITE_CHAT_WS_URL`. Mobile: `EXPO_PUBLIC_API_BASE_URL`, `EXPO_PUBLIC_CHAT_WS_URL`.
 
@@ -43,6 +44,7 @@ With `NODE_ENV=production` the backend also serves `frontend/dist` (SPA fallback
 - Avatar upload (web): `POST /api/avatars` (auth, 10 per 15 min per user, multer memory 5 MB) -> magic-byte check (JPEG/PNG/WebP/HEIC) -> sharp rotate + centre crop 256x256 WebP q80, metadata stripped (`backend/src/lib/avatarImage.js`). One job at a time (queue 4, else 503), 40 MP input cap; HEIC is decoded by `heic-decode` in a short-lived worker (`heicDecodeWorker.js`) because prebuilt sharp cannot decode HEVC. Stored in the `avatars` collection (one doc per user, upsert = replace); `GET /api/avatars/:id` caches immutably only for the current `?v`. Switching to a preset or deleting a user removes the avatar (User model delete hooks). Frontend: `components/AvatarUploader.jsx` + `utils/avatarImage.js` (client crop/resize to 512 WebP, HEIC falls back to the original).
 - No disk writes; all persistent data (including uploaded avatars) is in MongoDB.
 - Signup requires email verification: `signup` stores a `PendingSignup` and emails a 6-digit code (15 min, max 5 wrong attempts, pending docs TTL 24h); `verify-code` creates the user and logs in. Submitting signup again re-sends a code. In production, missing `MAIL_*` makes signup return 502 and password reset 500 (never silent); in development the code is printed to the console.
+- Google sign-in (web): GIS code client in popup mode (`frontend/src/lib/googleAuth.js`, `hooks/useGoogleAuth.js`, `components/GoogleSignInButton.jsx`) -> `POST /api/auth/google { code }` (needs header `X-Requested-With: XmlHttpRequest` against login CSRF) -> server exchanges the code (redirect_uri `postmessage`) and verifies the ID token (`backend/src/lib/googleAuth.js`). Lookup by `googleId`, else links the account with the same Google-verified email, else creates one (`hasPassword: false`, random unusable password, goes to onboarding). Accounts with `hasPassword: false` set a password / delete the account with a fresh `googleCode` instead of a password (`confirmWithGoogle`); password login for them returns 401 `GOOGLE_ACCOUNT`. `googleId`/`hasPassword` are stripped from `toJSON`; `/api/auth/me` adds `hasPassword`. Helmet allows `accounts.google.com/gsi/` (script/style/frame/connect) and COOP is `same-origin-allow-popups` (the popup needs `window.opener`). Tests fake Google via `setGoogleVerifierForTests` (`backend/test/google.test.js`). Mobile has no Google sign-in yet.
 
 - Accounts: passwords need at least 8 characters. Emails are stored lower-case; `findUserByEmail` (auth controller) falls back to a case-insensitive match for legacy rows and normalizes them on login.
 - Suspension: `PUT/DELETE /api/admin/users/:id/ban` sets/clears `bannedUntil` + `banReason` (permanent = 9999-12-31, see `backend/src/lib/accountStatus.js`), bumps `tokenVersion` and disconnects sockets. Login, `protectRoute` and the socket handshake reject banned users with 403 `ACCOUNT_SUSPENDED`. Admins cannot be suspended.
@@ -61,6 +63,15 @@ GitHub Actions are pinned to commit SHAs (comment = version); the deploy job kee
 
 ## Local test environment
 MongoDB runs in Docker container `lofitalk-mongo` (`mongo:7`, volume `lofitalk-mongo-data`, port 27017); `backend/.env` points to `mongodb://localhost:27017/lofitalk`. Manual tests use the `lofitalk-dev` database, never production.
+
+Local test accounts (only in the local Docker database `lofitalk`, never production; re-create with `backend/scripts/make-admin.js` + a DB insert if the volume is wiped):
+
+| Email | Password | Notes |
+|---|---|---|
+| `test@example.com` | `Test123456` | admin, onboarded |
+| `lan@example.com` | `Test123456` | standard, friends with the test account (chat tests) |
+
+Google sign-in locally needs real `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` in `backend/.env` with `http://localhost:5173` as an authorized JavaScript origin; then log in with any Google account.
 
 ## Deployment
 Azure Container Apps app `lofitalk` (env `lofitalk-env`, germanywestcentral, Consumption 0.25 vCPU / 0.5 Gi, min 0 / max 1 replicas, target port 8080), custom domain `https://lofitalk.nghiapham.org`.

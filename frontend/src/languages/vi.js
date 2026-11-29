@@ -63,6 +63,16 @@ const vietnamese = {
 
     createOne: "Tạo ngay",
 
+    orDivider: "hoặc",
+
+    continueWithGoogle: "Tiếp tục với Google",
+
+    googleConnecting: "Đang kết nối Google...",
+
+    googleError: "Đăng nhập Google thất bại. Vui lòng thử lại.",
+
+    googlePopupBlocked: "Cửa sổ Google đã bị chặn. Hãy cho phép cửa sổ bật lên cho trang này rồi thử lại.",
+
     signupIllustrationTitle: "Tạo vòng bạn bè ấm áp",
 
     signupIllustrationSubtitle:
@@ -787,6 +797,13 @@ const vietnamese = {
 
     passwordError: "Không thể đổi mật khẩu. Vui lòng thử lại.",
 
+    passwordSetTitle: "Đặt mật khẩu",
+
+    passwordGoogleNote:
+      "Bạn đang đăng nhập bằng Google và chưa có mật khẩu. Đặt mật khẩu để có thể đăng nhập bằng email.",
+
+    passwordSetSubmit: "Xác nhận với Google & đặt mật khẩu",
+
     message: "Nhắn tin",
 
     removeFriend: "Hủy kết bạn",
@@ -1156,6 +1173,9 @@ const vietnamese = {
     cancel: "Huỷ",
     success: "Tài khoản của bạn đã được xoá.",
     error: "Không xoá được tài khoản.",
+    confirmTextGoogle:
+      "Toàn bộ dữ liệu sẽ bị xoá ngay và không thể khôi phục. Xác nhận bằng tài khoản Google để tiếp tục.",
+    confirmGoogle: "Xác nhận với Google & xoá",
   },
 
   suspension: {

@@ -44,26 +44,33 @@ app.set("trust proxy", Number.parseInt(process.env.TRUST_PROXY_HOPS || "1", 10))
 
 // Security headers. The web app only loads its own scripts/styles/fonts; images may also be
 // blob: previews or https URLs (admins can link external avatars); realtime uses WebSockets
-// on the app's own origin.
+// on the app's own origin. "Sign in with Google" loads Google Identity Services
+// (accounts.google.com/gsi) and talks to its popup via postMessage, which needs
+// Cross-Origin-Opener-Policy "same-origin-allow-popups".
+const GOOGLE_GSI = "https://accounts.google.com/gsi/";
 const allOriginsHttps = allowedOrigins.every((origin) => origin.startsWith("https://"));
 app.use(
   helmet({
     contentSecurityPolicy: {
       useDefaults: true,
       directives: {
+        "script-src": ["'self'", `${GOOGLE_GSI}client`],
+        "frame-src": [GOOGLE_GSI],
         "img-src": ["'self'", "data:", "blob:", "https:"],
         "media-src": ["'self'", "data:", "blob:"],
         "connect-src": [
           "'self'",
           ...allowedOrigins.map((origin) => origin.replace(/^http/, "ws")),
+          GOOGLE_GSI,
         ],
         "font-src": ["'self'", "data:"],
-        "style-src": ["'self'", "'unsafe-inline'"],
+        "style-src": ["'self'", "'unsafe-inline'", `${GOOGLE_GSI}style`],
         "frame-ancestors": ["'none'"],
         // Only when every public origin is HTTPS (keeps local http testing working).
         "upgrade-insecure-requests": allOriginsHttps ? [] : null,
       },
     },
+    crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
     // same-site (not same-origin) so the Vite dev server can load API-served images.
     crossOriginResourcePolicy: { policy: "same-site" },
   })

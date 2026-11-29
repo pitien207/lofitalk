@@ -72,7 +72,7 @@ router.post(
 );
 router.delete(
   "/me",
-  requireScalarFields("password"),
+  requireScalarFields("password", "googleCode"),
   accountDeletionLimiter,
   validate({ body: S.deleteAccountBody }),
   deleteMyAccount
